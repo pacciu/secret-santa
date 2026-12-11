@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>Secret Santa</title>
+  <style>
+    :root {
+      color-scheme: light;
+      color: #233d32;
+      background: #e7eee6;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none; }
+    ::selection { color: #233d32; background: #f0d7b0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      padding: clamp(1rem, 5vw, 3rem);
+      display: grid;
+      place-items: center;
+    }
+
+    main {
+      width: min(100%, 28rem);
+      padding: clamp(1.75rem, 6vw, 3rem);
+      background: #fffcf3;
+      border: 1px solid #b1b9a7;
+      border-block-start: .4rem solid #a1323e;
+      box-shadow: 0 .75rem 2rem #233d3226;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    svg { display: block; margin: 0 auto 1.5rem; }
+    h1, strong { font-family: Georgia, serif; }
+    h1 { font-size: clamp(2.15rem, 9vw, 3.25rem); line-height: 1.08; margin: 0; }
+    p { margin: .85rem 0 0; }
+    footer { margin-top: 2rem; font-size: .75rem; }
+    button {
+      margin-top: 1.5rem;
+      min-height: 3rem;
+      padding: .65rem 1.5rem;
+      background: #94303c;
+      color: #fffaf0;
+      border: 0;
+      border-radius: .25rem;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+    button:hover { background: #74232d; }
+    :focus-visible { outline: 3px solid #233d32; outline-offset: 4px; }
+    strong { display: block; margin-top: .35rem; font-size: 2rem; line-height: 1.14; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg aria-hidden="true" width="100" height="75" viewBox="0 0 100 75" fill="none">
+      <rect x="3" y="6" width="94" height="64" rx="3" fill="#efe1c3" stroke="#996e50" stroke-width="2"/>
+      <path d="M4 68 39 38M96 68 61 38" stroke="#996e50" stroke-width="2"/>
+      <path d="m4 8 42 39a6 6 0 0 0 8 0L96 8" fill="#f7ebd1" stroke="#996e50" stroke-width="2"/>
+      <circle cx="50" cy="45" r="13" fill="#94303c"/>
+      <path d="M50 38v14m-6-10 12 6m0-6-12 6" stroke="#fffcf3" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <h1>Secret Santa</h1>
+    <p id="greeting" hidden></p>
+    <button type="button" hidden>Apri la busta</button>
+    <p id="result" tabindex="-1" hidden>Il tuo regalo è per <strong></strong></p>
+    <p id="error" hidden>Link non valido o incompleto. Chiedi a chi organizza il sorteggio di rimandarti il tuo link.</p>
+    <noscript><p>Attiva JavaScript nel browser per aprire la busta.</p></noscript>
+    <footer>Contenuto generato da intelligenza artificiale</footer>
+  </main>
+  <script>
+    const greeting = document.querySelector('#greeting');
+    const button = document.querySelector('button');
+    const result = document.querySelector('#result');
+    const recipient = result.querySelector('strong');
+    const error = document.querySelector('#error');
+
+    function leggiBusta() {
+      const fragment = location.hash.slice(1);
+      if (!/^[A-Za-z0-9_-]+$/.test(fragment)) return null;
+
+      try {
+        const base64 = fragment.replace(/-/g, '+').replace(/_/g, '/');
+        const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+        const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+        if (typeof data?.donor !== 'string' || !data.donor.trim() ||
+            typeof data.recipient !== 'string' || !data.recipient.trim() ||
+            data.donor === data.recipient) return null;
+        return data;
+      } catch (reason) {
+        if (reason instanceof DOMException || reason instanceof TypeError || reason instanceof SyntaxError) {
+          return null;
+        }
+        throw reason;
+      }
+    }
+
+    function mostraBusta() {
+      const data = leggiBusta();
+      result.hidden = true;
+      recipient.textContent = '';
+      error.hidden = Boolean(data);
+      greeting.hidden = !data;
+      button.hidden = !data;
+      greeting.textContent = data ? `Ciao, ${data.donor}! La tua busta è pronta.` : '';
+    }
+
+    button.addEventListener('click', () => {
+      const data = leggiBusta();
+      if (!data) {
+        mostraBusta();
+        return;
+      }
+      recipient.textContent = data.recipient;
+      result.hidden = false;
+      button.hidden = true;
+      result.focus();
+    });
+    window.addEventListener('hashchange', mostraBusta);
+    mostraBusta();
+  </script>
+</body>
+</html>
